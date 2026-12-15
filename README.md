@@ -6,6 +6,8 @@
 
 [Español](README.es.md)
 
+![Faro's detail: context by category, plan usage, tokens per message with the tool that used them, and what to do now](docs/detail.png)
+
 Faro is a Claude Code mod. While Claude works, a band above the prompt shows the steps of the task at hand with a progress bar, so you can see where it is without scrolling the transcript. A status dot tells you when the context or your usage plan needs attention. **Details** opens what the session is spending:
 
 - **Context:** tokens in use, split by category (system, tools, MCP, skills, memory, messages), and when it will compact.
@@ -13,7 +15,7 @@ Faro is a Claude Code mod. While Claude works, a band above the prompt shows the
 - **Tokens per message:** what each of your last six messages added and **where it went**: the tool that returned the most (`Read 31k`, `Bash 12k`), with a `×3` mark on a message that cost far more than the rest.
 - **What to do now:** at most two short actions, the most urgent first, each with a concrete figure. For example: *when your prompt cache expires* (after that, the next message rereads the whole context without the discount), when your 5-hour session will run out at the current pace, or how many messages are left before the warning.
 
-It draws with Claude Code's own elements and theme colors, so it follows your light or dark theme. It is built for the VS Code extension, Claude Desktop's Code tab and the terminal. It has been tried by hand in VS Code; Desktop and the terminal are covered by the automated tests.
+It draws with Claude Code's own elements and theme colors, so it follows your light or dark theme. It works in the VS Code extension, in the Code tab of Claude Desktop on Windows and macOS, and in the terminal.
 
 ## Install
 
@@ -46,6 +48,8 @@ You set these when you install Faro, and can change them later in `/config`:
 The warnings are yours to tune: they are not Claude Code's limits. They only show in the band and never reach the conversation.
 
 ## How it works
+
+![The band while Claude works: the task, its progress bar and its steps](docs/band.png)
 
 - Faro registers one tool, `progreso`. Claude calls it to open the task list (`plan`, `titulo`) and to mark steps as done (`hechas`).
 - If Claude starts using tools without opening the list, Faro adds a one-line note to the result that only the model sees, asking it to use the list. It does this at most once per response and never blocks anything. This reminder is what keeps the list showing up, so it is always on.

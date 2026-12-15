@@ -6,6 +6,8 @@
 
 [English](README.md)
 
+![El detalle de Faro: contexto por categorías, uso del plan, tokens por mensaje con la herramienta que los gastó y qué hacer ahora](docs/detail.png)
+
 Faro es un mod de Claude Code. Mientras Claude trabaja, una banda sobre el prompt muestra los pasos de la tarea en curso con su barra de progreso, para que veas por dónde va sin buscar en la conversación. Un punto de estado avisa cuando el contexto o el uso de tu plan piden atención. **Detalle** abre lo que está gastando la sesión:
 
 - **Contexto:** los tokens en uso, por categorías (sistema, herramientas, MCP, skills, memoria, mensajes), y cuándo compactará.
@@ -13,7 +15,7 @@ Faro es un mod de Claude Code. Mientras Claude trabaja, una banda sobre el promp
 - **Tokens por mensaje:** lo que sumó cada uno de tus últimos seis mensajes y **en qué se fue**: la herramienta que más devolvió (`Read 31k`, `Bash 12k`), con una marca `×3` en el mensaje que costó mucho más que los demás.
 - **Qué hacer ahora:** como mucho dos acciones cortas, la más urgente primero, cada una con una cifra concreta. Por ejemplo: *cuándo caduca la caché del prompt* (después, el siguiente mensaje relee todo el contexto sin descuento), a qué hora se acabará la sesión de 5 horas al ritmo actual o cuántos mensajes quedan hasta el aviso.
 
-Dibuja con las piezas y los colores del tema del propio Claude Code, así que sigue tu tema claro u oscuro. Está hecho para la extensión de VS Code, la pestaña Code de Claude Desktop y la terminal. Se ha probado a mano en VS Code; Desktop y la terminal están cubiertos por los tests automáticos.
+Dibuja con las piezas y los colores del tema del propio Claude Code, así que sigue tu tema claro u oscuro. Funciona en la extensión de VS Code, en la pestaña Code de Claude Desktop en Windows y macOS, y en la terminal.
 
 ## Instalación
 
@@ -46,6 +48,8 @@ Se eligen al instalar Faro y se pueden cambiar después en `/config`:
 Los avisos los ajustas tú: no son límites de Claude Code. Solo se ven en la banda y nunca entran en la conversación.
 
 ## Cómo funciona
+
+![La banda mientras Claude trabaja: la tarea, su barra de progreso y sus pasos](docs/band.png)
 
 - Faro registra una herramienta, `progreso`. Claude la llama para abrir la lista de tareas (`plan`, `titulo`) y para marcar los pasos hechos (`hechas`).
 - Si Claude empieza a usar herramientas sin abrir la lista, Faro añade al resultado una nota de una línea que solo ve el modelo, pidiéndole que la use. Lo hace como mucho una vez por respuesta y nunca bloquea nada. Este recordatorio es lo que hace que la lista salga siempre, así que no se puede apagar.
