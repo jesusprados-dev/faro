@@ -1,7 +1,7 @@
 {
   "name": "faro",
   "version": "0.7.0",
-  "description": "Banda sobre el prompt con la lista de tareas de cada respuesta y su barra de progreso, y un detalle con el contexto, el gasto por mensaje y el uso del plan.",
+  "description": "Task list and context meter above the prompt: each response's steps with a progress bar, and a detail with context, where each message's tokens went, plan usage and what to do next.",
   "author": {
     "name": "jesusprados-dev",
     "url": "https://github.com/jesusprados-dev"

@@ -509,7 +509,7 @@ export const register: Register = (on, options) => {
       )
     }
 
-    // --- Detalle: [Contexto | Plan] y [Tokens por mensaje | Sugerencias] ---
+    // --- Detalle: [Contexto | Plan] y [Tokens por mensaje | Qué hacer ahora] ---
     let detail = null
     if (open) {
       const groups = grouped(snap?.categories ?? [])

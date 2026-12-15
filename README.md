@@ -13,7 +13,7 @@ Faro is a Claude Code mod. While Claude works, a band above the prompt shows the
 - **Tokens per message:** what each of your last six messages added and **where it went**: the tool that returned the most (`Read 31k`, `Bash 12k`), with a `×3` mark on a message that cost far more than the rest.
 - **What to do now:** at most two short actions, the most urgent first, each with a concrete figure. For example: *when your prompt cache expires* (after that, the next message rereads the whole context without the discount), when your 5-hour session will run out at the current pace, or how many messages are left before the warning.
 
-It draws with Claude Code's own elements and theme colors, so it follows your light or dark theme. It works in the VS Code extension, in Claude Desktop's Code tab and in the terminal.
+It draws with Claude Code's own elements and theme colors, so it follows your light or dark theme. It is built for the VS Code extension, Claude Desktop's Code tab and the terminal. It has been tried by hand in VS Code; Desktop and the terminal are covered by the automated tests.
 
 ## Install
 
@@ -57,7 +57,7 @@ The warnings are yours to tune: they are not Claude Code's limits. They only sho
 ## Cost
 
 - The `progreso` tool: about 150–200 tokens of fixed context per session, cached.
-- About 100 tokens per call, and up to about 50 for a reminder, at most one per response.
+- About 100 tokens per call, and up to about 70 for a reminder, at most one per response.
 
 ## Development
 

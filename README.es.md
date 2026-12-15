@@ -13,7 +13,7 @@ Faro es un mod de Claude Code. Mientras Claude trabaja, una banda sobre el promp
 - **Tokens por mensaje:** lo que sumó cada uno de tus últimos seis mensajes y **en qué se fue**: la herramienta que más devolvió (`Read 31k`, `Bash 12k`), con una marca `×3` en el mensaje que costó mucho más que los demás.
 - **Qué hacer ahora:** como mucho dos acciones cortas, la más urgente primero, cada una con una cifra concreta. Por ejemplo: *cuándo caduca la caché del prompt* (después, el siguiente mensaje relee todo el contexto sin descuento), a qué hora se acabará la sesión de 5 horas al ritmo actual o cuántos mensajes quedan hasta el aviso.
 
-Dibuja con las piezas y los colores del tema del propio Claude Code, así que sigue tu tema claro u oscuro. Funciona en la extensión de VS Code, en la pestaña Code de Claude Desktop y en la terminal.
+Dibuja con las piezas y los colores del tema del propio Claude Code, así que sigue tu tema claro u oscuro. Está hecho para la extensión de VS Code, la pestaña Code de Claude Desktop y la terminal. Se ha probado a mano en VS Code; Desktop y la terminal están cubiertos por los tests automáticos.
 
 ## Instalación
 
@@ -57,7 +57,7 @@ Los avisos los ajustas tú: no son límites de Claude Code. Solo se ven en la ba
 ## Coste
 
 - La herramienta `progreso`: unos 150–200 tokens fijos de contexto por sesión, en caché.
-- Unos 100 tokens por llamada, y hasta unos 50 por recordatorio, como mucho uno por respuesta.
+- Unos 100 tokens por llamada, y hasta unos 70 por recordatorio, como mucho uno por respuesta.
 
 ## Desarrollo
 
