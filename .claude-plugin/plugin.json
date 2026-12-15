@@ -1,6 +1,6 @@
 {
   "name": "faro",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Task list and context meter above the prompt: each response's steps with a progress bar, and a detail with context, where each message's tokens went, plan usage and what to do next. Works in VS Code, Claude Desktop (Windows and macOS) and the terminal.",
   "author": {
     "name": "jesusprados-dev",

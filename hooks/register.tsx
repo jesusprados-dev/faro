@@ -52,7 +52,7 @@ const TEXTS = {
     tipRoomy: (avg: string, lim: string) => `Vas holgado: unos ${avg} por mensaje, lejos del aviso de ${lim}.`,
     tipBig: (label: string, added: string, tool?: string) => `«${label}» sumó ${added}${tool ? `, sobre todo ${tool}` : ''}: pide solo la parte que necesites.`,
     tipMcp: (n: string) => `Desactiva los MCP que no uses: ocupan ${n} desde el inicio.`,
-    cost: (usd: number) => `coste equivalente ${usd.toFixed(2).replace('.', ',')} $`,
+    cost: (usd: number) => `Coste equivalente de la sesión: ${usd.toFixed(2).replace('.', ',')} $`,
     tipEmpty: 'Aparecerán consejos tras un par de mensajes.',
     progress: (done: number, total: number) => `${done} de ${total}`,
     commandDesc: 'Abre o cierra el detalle de Faro (contexto, gasto por mensaje y plan)',
@@ -88,7 +88,7 @@ const TEXTS = {
     tipRoomy: (avg: string, lim: string) => `Plenty of room: about ${avg} per message, far from the ${lim} warning.`,
     tipBig: (label: string, added: string, tool?: string) => `"${label}" added ${added}${tool ? `, mostly ${tool}` : ''}: ask only for the part you need.`,
     tipMcp: (n: string) => `Turn off the MCP servers you do not use: they take ${n} from the start.`,
-    cost: (usd: number) => `API-equivalent cost $${usd.toFixed(2)}`,
+    cost: (usd: number) => `Session cost, API equivalent: $${usd.toFixed(2)}`,
     tipEmpty: 'Tips show up after a couple of messages.',
     progress: (done: number, total: number) => `${done} of ${total}`,
     commandDesc: 'Opens or closes the Faro detail (context, spend per message and plan)',
@@ -611,16 +611,7 @@ export const register: Register = (on, options) => {
 
       const planBox = (
         <Box flexDirection="column" gap={0}>
-          {/* El coste va en la línea del título, como el total de Contexto: una línea menos de alto. */}
-          <Box flexDirection="row" gap={1}>
-            {H(L.plan)}
-            <Box flexGrow={1} />
-            {typeof snap?.cost === 'number' ? (
-              <Text size="footnote" dimColor tabular wrap="truncate">
-                {L.cost(snap.cost)}
-              </Text>
-            ) : null}
-          </Box>
+          {H(L.plan)}
           {([
             [L.session, limitOf(snap, 'five_hour')],
             [L.weekly, limitOf(snap, 'seven_day')],
@@ -642,6 +633,11 @@ export const register: Register = (on, options) => {
               </Box>
             )
           })}
+          {typeof snap?.cost === 'number' ? (
+            <Text size="footnote" dimColor>
+              {L.cost(snap.cost)}
+            </Text>
+          ) : null}
         </Box>
       )
 
@@ -701,9 +697,7 @@ export const register: Register = (on, options) => {
     }
 
     return (
-      // Sin línea en blanco entre la cabecera y el detalle: con el detalle abierto, cada línea cuenta
-      // para que la tarjeta no haga scroll.
-      <Box flexDirection="column" gap={0}>
+      <Box flexDirection="column" gap={open ? 1 : 0}>
         {header}
         {tasks}
         {detail}
