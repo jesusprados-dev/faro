@@ -1,0 +1,45 @@
+{
+  "name": "faro",
+  "version": "0.6.0",
+  "description": "Banda sobre el prompt con la lista de tareas de cada respuesta y su barra de progreso, y un detalle con el contexto, el gasto por mensaje y el uso del plan.",
+  "author": {
+    "name": "jesusprados-dev",
+    "url": "https://github.com/jesusprados-dev"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/jesusprados-dev/faro",
+  "repository": "https://github.com/jesusprados-dev/faro",
+  "keywords": [
+    "mod",
+    "tasks",
+    "progress",
+    "context",
+    "tokens",
+    "usage"
+  ],
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Idioma / Language",
+      "description": "Idioma de la banda y el detalle. / Language of the band and the detail.",
+      "default": "es",
+      "options": [
+        "es",
+        "en"
+      ]
+    },
+    "warnTokens": {
+      "type": "number",
+      "title": "Aviso ámbar / Amber warning (tokens)",
+      "description": "Tokens de contexto a partir de los que la banda avisa en ámbar. / Context tokens from which the band warns in amber.",
+      "default": 350000
+    },
+    "alertTokens": {
+      "type": "number",
+      "title": "Aviso rojo / Red warning (tokens)",
+      "description": "Tokens de contexto a partir de los que el aviso pasa a rojo. / Context tokens from which the warning turns red.",
+      "default": 600000
+    }
+  },
+  "types": "./types/index.d.ts"
+}

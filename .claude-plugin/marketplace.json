@@ -1,0 +1,15 @@
+{
+  "name": "faro",
+  "owner": {
+    "name": "jesusprados-dev"
+  },
+  "plugins": [
+    {
+      "name": "faro",
+      "source": "./"
+    }
+  ],
+  "metadata": {
+    "description": "Faro, un mod de Claude Code: lista de tareas y medidor de contexto sobre el prompt"
+  }
+}
