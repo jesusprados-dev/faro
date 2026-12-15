@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register, RenderChildren } from 'claude-code'
+import type { ElementTable, Register, RenderChildren } from 'claude-code'
 
 import type { Limit, Plan, Sample, Snapshot, Turn } from '../types'
 
@@ -267,6 +267,22 @@ function nombreCorto(tool: string): string {
   return m?.[1] ?? tool
 }
 
+// Iconos de los pasos (VS Code, Desktop y móvil; la terminal usa letras). Los de la 0.5.3, a 14 px:
+// hecho, círculo gris con el tic oscuro; en curso, anillo naranja con punto (late mientras Claude
+// trabaja); pendiente, anillo gris. Colores fijos (un SVG no lee el tema), elegidos para leerse en
+// temas claros y oscuros: el contraste del tic es con su círculo, no con el fondo.
+function svgPaso(estado: 'done' | 'now' | 'todo', trabajando: boolean): string {
+  const head = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14">'
+  if (estado === 'done') {
+    return `${head}<circle cx="7" cy="7" r="7" fill="#7a7a7a"/><path d="M4.2 7.2l1.9 1.9 3.7-4" fill="none" stroke="#1f1f1f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  }
+  if (estado === 'now') {
+    const late = trabajando ? '<animate attributeName="opacity" values="1;0.3;1" dur="1.4s" repeatCount="indefinite"/>' : ''
+    return `${head}<circle cx="7" cy="7" r="6.25" fill="none" stroke="#d97757" stroke-width="1.5"/><circle cx="7" cy="7" r="3" fill="#d97757">${late}</circle></svg>`
+  }
+  return `${head}<circle cx="7" cy="7" r="6.25" fill="none" stroke="#6a6a6a" stroke-width="1.5"/></svg>`
+}
+
 function resetText(iso?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -437,8 +453,10 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
-    const { Box, Text, Button } = $.ui.resolve(e)
+    const t = $.ui.resolve(e)
+    const { Box, Text, Button } = t
     const terminal = e.surface === 'terminal'
+    const Svg = terminal ? null : (t as unknown as ElementTable<'vscode'>).Svg
     const p = await read($, plan)
     const snap = await read($, snapshot)
     const open = await read($, isOpen)
@@ -449,7 +467,7 @@ export const register: Register = (on, options) => {
     // Barra fina de un nivel: en la terminal, con caracteres; en VS Code y Desktop, con cajas que
     // ocupan el ancho que tengan. El motor solo acepta porcentajes enteros («12.5%» se rechaza y la
     // banda entera desaparece).
-    const meter = (parts: { value: number; color: string }[], total: number, key: string, cells = 24) => {
+    const meter = (parts: { value: number; color: string }[], total: number, key: string, cells = 24, alto = 0.25) => {
       const sum = parts.reduce((a, s) => a + s.value, 0)
       if (terminal) {
         const full = Math.round((Math.min(sum, total) / Math.max(1, total)) * cells)
@@ -465,11 +483,11 @@ export const register: Register = (on, options) => {
         )
       }
       return (
-        <Box key={key} flexDirection="row" flexGrow={1} height={0.25} minWidth={6} backgroundColor={TRACK} overflow="hidden">
+        <Box key={key} flexDirection="row" flexGrow={1} height={alto} minWidth={6} backgroundColor={TRACK} overflow="hidden">
           {parts
             .filter(s => s.value > 0)
             .map((s, i) => (
-              <Box key={`${key}${i}`} width={`${Math.max(1, Math.min(100, Math.round((s.value / Math.max(1, total)) * 100)))}%`} height={0.25} backgroundColor={s.color} />
+              <Box key={`${key}${i}`} width={`${Math.max(1, Math.min(100, Math.round((s.value / Math.max(1, total)) * 100)))}%`} height={alto} backgroundColor={s.color} />
             ))}
         </Box>
       )
@@ -528,17 +546,21 @@ export const register: Register = (on, options) => {
     if (p) {
       tasks = (
         <Box flexDirection="column" gap={0}>
-          <Box flexDirection="row">{meter([{ value: p.done, color: ACCENT }], Math.max(1, p.items.length), 'tarea', 40)}</Box>
+          <Box flexDirection="row">{meter([{ value: p.done, color: ACCENT }], Math.max(1, p.items.length), 'tarea', 40, 0.17)}</Box>
           {open
             ? null
             : p.items.map((name, i) => {
                 const s = i < p.done ? 'done' : i === p.done ? 'now' : 'todo'
                 return (
-                  <Box key={`t${i}`} flexDirection="row" gap={1}>
-                    <Text color={s === 'now' ? ACCENT : undefined} dimColor={s !== 'now'}>
-                      {s === 'done' ? '✓' : s === 'now' && e.props.isWorking ? '●' : '○'}
-                    </Text>
-                    <Text dimColor={s !== 'now'} wrap="truncate">
+                  <Box key={`t${i}`} flexDirection="row" alignItems="center" gap={1}>
+                    {Svg ? (
+                      <Svg source={svgPaso(s, e.props.isWorking)} alt={s === 'done' ? '✓' : s === 'now' ? '●' : '○'} width={14} height={14} />
+                    ) : (
+                      <Text color={s === 'now' ? ACCENT : undefined} dimColor={s !== 'now'}>
+                        {s === 'done' ? '✓' : s === 'now' && e.props.isWorking ? '●' : '○'}
+                      </Text>
+                    )}
+                    <Text size="footnote" dimColor={s !== 'now'} wrap="truncate">
                       {name}
                     </Text>
                   </Box>

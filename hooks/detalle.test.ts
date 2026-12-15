@@ -35,11 +35,19 @@ for (const surface of ['vscode', 'desktop', 'terminal'] as const) {
     motor(on)
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     await $.prompt.submit({ text: 'hola', ...PERSONA })
-    await $.tool.call({ tool: 'mcp__faro__progreso', titulo: 'Tarea', plan: ['Uno', 'Dos', 'Tres'] } as never)
+    await $.tool.call({ tool: 'mcp__faro__progreso', titulo: 'Tarea', plan: ['Uno', 'Dos', 'Tres'], hechas: 1 } as never)
 
     const out = JSON.stringify(
       await $.ui.render({ component: 'AbovePrompt', surface, props: { bodyColumns: 80, hasSurvey: false, isWorking: false } } as never),
     )
     for (const s of ['Uno', 'Dos', 'Tres', 'Detalle']) expect(out).toContain(s)
+    // Iconos dibujados (opción C) donde hay SVG; letras en la terminal. El tic va oscuro sobre su círculo.
+    if (surface === 'terminal') {
+      expect(out).not.toContain('"Svg"')
+      expect(out).toContain('○')
+    } else {
+      expect(out).toContain('"Svg"')
+      expect(out).toContain('#1f1f1f')
+    }
   })
 }
