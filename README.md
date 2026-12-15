@@ -1,3 +1,5 @@
+<img src=".claude-plugin/icon.png" alt="Faro icon" width="96" height="96">
+
 # Faro
 
 **A task list and a context meter for Claude Code, right above the prompt.**

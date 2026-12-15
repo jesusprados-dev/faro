@@ -1,3 +1,5 @@
+<img src=".claude-plugin/icon.png" alt="Icono de Faro" width="96" height="96">
+
 # Faro
 
 **Lista de tareas y medidor de contexto para Claude Code, justo encima del prompt.**
