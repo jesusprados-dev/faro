@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 // El detalle con datos de verdad: barras de contexto, de límites y de gasto por mensaje.
@@ -75,3 +76,47 @@ for (const surface of ['vscode', 'desktop', 'terminal'] as const) {
     expect(out).not.toContain('por encima de 350k')
   })
 }
+
+// Cuántos mensajes salen: los que quepan en `maxRows` (VS Code da 12) sin que la tarjeta haga scroll.
+const NOMBRES = ['alfa', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel']
+
+async function ochoMensajes($: Engine, on: On) {
+  tokens = 100000
+  lectura = 400
+  motor(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  for (const n of NOMBRES) {
+    await $.prompt.submit({ text: n, ...PERSONA })
+    tokens += 2000
+    await $.turn.complete(FIN)
+  }
+  await $.command.run({ command: 'faro' } as never)
+}
+
+async function dibujar($: Engine, maxRows: number): Promise<string> {
+  return JSON.stringify(
+    await $.ui.render({ component: 'AbovePrompt', surface: 'vscode', props: { bodyColumns: 120, hasSurvey: false, isWorking: false, maxRows } } as never),
+  )
+}
+
+test('con el alto de VS Code y sin tarea, salen los cinco últimos mensajes', async ($, on) => {
+  await ochoMensajes($, on)
+  const out = await dibujar($, 12)
+  for (const n of ['delta', 'echo', 'foxtrot', 'golf', 'hotel']) expect(out).toContain(n)
+  expect(out).not.toContain('charlie')
+})
+
+test('con una tarea en curso, su barra resta una línea: salen cuatro', async ($, on) => {
+  await ochoMensajes($, on)
+  await $.tool.call({ tool: 'mcp__faro__progreso', titulo: 'Tarea', plan: ['Uno', 'Dos'] } as never)
+  const out = await dibujar($, 12)
+  for (const n of ['echo', 'foxtrot', 'golf', 'hotel']) expect(out).toContain(n)
+  expect(out).not.toContain('delta')
+})
+
+test('con más alto (la terminal), hasta seis', async ($, on) => {
+  await ochoMensajes($, on)
+  const out = await dibujar($, 40)
+  for (const n of ['charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel']) expect(out).toContain(n)
+  expect(out).not.toContain('bravo')
+})

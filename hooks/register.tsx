@@ -575,9 +575,12 @@ export const register: Register = (on, options) => {
     if (open) {
       const groups = grouped(snap?.categories ?? [])
       const usedTotal = groups.reduce((a, c) => a + c.tokens, 0)
-      // Los cinco últimos: con seis, la tarjeta hacía scroll en VS Code. La media de las sugerencias
-      // y la marca ×N siguen usando todos los que hay.
-      const shown = list.slice(-5)
+      // Tantos mensajes como quepan sin scroll. La banda tiene `maxRows` líneas (VS Code da 12, medido
+      // el 16/12/2026); el resto del detalle ocupa unas 7, y 8 con una tarea en curso (su barra). Entre
+      // 2 y 6 mensajes. La media de las sugerencias y la marca ×N siguen usando todos los que hay.
+      const fijas = p ? 8 : 7
+      const caben = Math.max(2, Math.min(6, (e.props.maxRows || 12) - fijas))
+      const shown = list.slice(-caben)
       const maxTurn = Math.max(1, ...shown.map(x => x.added))
       const biggest = list.reduce<Turn | null>((a, x) => (!a || x.added > a.added ? x : a), null)
       const tips = calcularConsejos(snap, list, muestras, Date.now())
