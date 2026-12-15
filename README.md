@@ -44,6 +44,7 @@ You set these when you install Faro, and can change them later in `/config`:
 | `language` | `es` | Language of the band and the detail: `es` (Spanish) or `en` (English). |
 | `warnTokens` | `350000` | Context tokens from which the status dot turns amber. |
 | `alertTokens` | `600000` | Context tokens from which it turns red. |
+| `sessionTitle` | on | Names each new session after its folder, so windows and the session list are easy to tell apart. Resumed sessions keep their name. |
 
 The warnings are yours to tune: they are not Claude Code's limits. They only show in the band and never reach the conversation.
 
@@ -55,6 +56,7 @@ The warnings are yours to tune: they are not Claude Code's limits. They only sho
 - If Claude starts using tools without opening the list, Faro adds a one-line note to the result that only the model sees, asking it to use the list. It does this at most once per response and never blocks anything. This reminder is what keeps the list showing up, so it is always on.
 - When a response ends, a list left halfway is marked complete. When you send a new message, it is cleared. So the band never hangs on an old task.
 - `/faro` opens and closes the detail, like the **Details** button.
+- With `sessionTitle` on, a new session takes its folder's name when it starts (and again with your first message, in case Claude Code loaded Faro a moment later). Resumed sessions, `/clear` and compactions keep the name they have.
 - To tell where a message's tokens went, Faro measures the size of each tool result (characters ÷ 4, an estimate). It only reads them: it never changes what Claude sees, and nothing leaves your machine.
 - Everything else (context, usage, cost, prompt cache) is read locally from the session: it costs no tokens.
 

@@ -1,6 +1,6 @@
 {
   "name": "faro",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Task list and context meter above the prompt: each response's steps with a progress bar, and a detail with context, where each message's tokens went, plan usage and what to do next. Works in VS Code, Claude Desktop (Windows and macOS) and the terminal.",
   "author": {
     "name": "jesusprados-dev",
@@ -41,6 +41,12 @@
       "title": "Aviso rojo / Red warning (tokens)",
       "description": "Tokens de contexto a partir de los que el aviso pasa a rojo. / Context tokens from which the warning turns red.",
       "default": 600000
+    },
+    "sessionTitle": {
+      "type": "boolean",
+      "title": "Sesión con el nombre de la carpeta / Session named after its folder",
+      "description": "Pone a cada sesión nueva el nombre de su carpeta. No cambia las sesiones que retomas. / Names each new session after its folder. Resumed sessions keep their name.",
+      "default": true
     }
   },
   "types": "./types/index.d.ts"

@@ -69,7 +69,8 @@ for (const surface of ['vscode', 'desktop', 'terminal'] as const) {
     const out = JSON.stringify(
       await $.ui.render({ component: 'AbovePrompt', surface, props: { bodyColumns: 120, hasSurvey: false, isWorking: false } } as never),
     )
-    for (const s of ['401.2k', 'Sistema', 'Mensajes', '34%', '40%', 'segundo mensaje', 'pasó de 350k', 'Read 30k', '×', 'Coste equivalente de la sesión: 1,23 $', 'La caché ha caducado']) expect(out).toContain(s)
+    // El primer mensaje de la sesión también sale en la lista (antes era solo la base).
+    for (const s of ['401.2k', 'Sistema', 'Mensajes', '34%', '40%', 'primer mensaje', 'segundo mensaje', 'pasó de 350k', 'Read 30k', '×', 'Coste equivalente de la sesión: 1,23 $', 'La caché ha caducado']) expect(out).toContain(s)
     // Como mucho dos acciones, y ninguna repite la cabecera.
     expect(out).not.toContain('por encima de 350k')
   })

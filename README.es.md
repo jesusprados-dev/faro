@@ -44,6 +44,7 @@ Se eligen al instalar Faro y se pueden cambiar después en `/config`:
 | `language` | `es` | Idioma de la banda y del detalle: `es` (español) o `en` (inglés). |
 | `warnTokens` | `350000` | Tokens de contexto a partir de los que el punto se pone ámbar. |
 | `alertTokens` | `600000` | Tokens de contexto a partir de los que se pone rojo. |
+| `sessionTitle` | sí | Pone a cada sesión nueva el nombre de su carpeta, para distinguir ventanas y sesiones de un vistazo. Las que retomas conservan su nombre. |
 
 Los avisos los ajustas tú: no son límites de Claude Code. Solo se ven en la banda y nunca entran en la conversación.
 
@@ -55,6 +56,7 @@ Los avisos los ajustas tú: no son límites de Claude Code. Solo se ven en la ba
 - Si Claude empieza a usar herramientas sin abrir la lista, Faro añade al resultado una nota de una línea que solo ve el modelo, pidiéndole que la use. Lo hace como mucho una vez por respuesta y nunca bloquea nada. Este recordatorio es lo que hace que la lista salga siempre, así que no se puede apagar.
 - Al terminar una respuesta, una lista a medias se da por completa. Al enviar un mensaje nuevo, se borra. Así la banda nunca se queda colgada en una tarea vieja.
 - `/faro` abre y cierra el detalle, igual que el botón **Detalle**.
+- Con `sessionTitle` activada, una sesión nueva toma el nombre de su carpeta al arrancar (y otra vez con tu primer mensaje, por si Claude Code cargó Faro un instante después). Las sesiones retomadas, `/clear` y las compactaciones conservan el nombre que tengan.
 - Para saber en qué se fueron los tokens de un mensaje, Faro mide el tamaño del resultado de cada herramienta (caracteres ÷ 4, una estimación). Solo lo lee: nunca cambia lo que ve Claude y nada sale de tu equipo.
 - Todo lo demás (contexto, uso, coste, caché del prompt) se lee en local de la sesión: no cuesta tokens.
 

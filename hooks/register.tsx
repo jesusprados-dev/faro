@@ -134,6 +134,14 @@ const ronda = { usado: false, avisado: false }
 // Tokens estimados (caracteres / 4) que devolvió cada herramienta en la respuesta en curso.
 const porHerramienta = new Map<string, number>()
 
+// Título pendiente de poner a una sesión nueva (ver la opción `sessionTitle`).
+let tituloPendiente: string | null = null
+
+// El último trozo de una ruta, con barras de Windows o de Unix: `C:\\Proyectos\\faro` → `faro`.
+function nombreCarpeta(cwd: string): string {
+  return cwd.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
+}
+
 // Mensajes que no escribe la persona: no empiezan una respuesta nueva, así que no borran el plan.
 const NO_PERSONA = new Set(['task-notification', 'peer', 'peer-send-message', 'projects-relay', 'coordinator', 'observer', 'observer-activity', 'auto-continuation', 'plugin'])
 
@@ -276,6 +284,7 @@ export const register: Register = (on, options) => {
   const alert = Number(options.alertTokens)
   AVISO_TOKENS = Number.isFinite(warn) && warn > 0 ? warn : 350000
   AVISO_ROJO_TOKENS = Number.isFinite(alert) && alert > AVISO_TOKENS ? alert : Math.max(AVISO_TOKENS, 600000)
+  const tituloCarpeta = options.sessionTitle !== false
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'faro', description: L.commandDesc })
@@ -325,6 +334,27 @@ export const register: Register = (on, options) => {
     return r
   }).catch(($, e, next) => (next.called ? undefined : next(e)) as never)
 
+  // Nombre de la sesión = nombre de la carpeta, solo en sesiones nuevas (`startup`): al retomar una
+  // sesión, o tras /clear o una compactación, se respeta el nombre que tenga. El motor puede cargar el
+  // mod después de arrancar y entonces el título de SessionStart llega tarde: por eso se vuelve a poner
+  // con el primer mensaje. Se apaga con la opción `sessionTitle`.
+  if (tituloCarpeta) {
+    on('classic.SessionStart', async ($, e, next) => {
+      const r = await next(e)
+      if (e.source !== 'startup' || e.agent_type || e.session_title) return r
+      tituloPendiente = nombreCarpeta(e.cwd)
+      return tituloPendiente ? { ...r, sessionTitle: tituloPendiente } : r
+    }).catch(($, e, next) => (next.called ? undefined : next(e)) as never)
+
+    on('classic.UserPromptSubmit', async ($, e, next) => {
+      const r = await next(e)
+      if (!tituloPendiente || e.agent_id) return r
+      const titulo = tituloPendiente
+      tituloPendiente = null
+      return { ...r, sessionTitle: titulo }
+    }).catch(($, e, next) => (next.called ? undefined : next(e)) as never)
+  }
+
   on('prompt.submit', async ($, e, next) => {
     const kind = (e.origin as { kind?: string } | undefined)?.kind ?? ''
     if (!e.isMeta && !e.command && !e.turnId && !NO_PERSONA.has(kind) && e.text.trim()) {
@@ -333,6 +363,15 @@ export const register: Register = (on, options) => {
       await update($, label, () => (t.length > 22 ? `${t.slice(0, 22)}…` : t))
       // El plan es de la respuesta anterior: si se quedó a medias (corte, olvido), no se arrastra.
       await update($, plan, () => null)
+      // Sin base (sesión nueva o recién compactada): se toma ahora, para que este mensaje también cuente.
+      // Antes de la primera respuesta no hay recuento exacto; vale la estimación del desglose.
+      if ((await read($, lastTokens)) === null) {
+        try {
+          const u = await $.session.usage({ breakdown: 'summary' })
+          const base = u.context.tokens ?? u.context.breakdown?.totalTokens
+          if (typeof base === 'number' && base > 0) await update($, lastTokens, () => base)
+        } catch {}
+      }
     }
     return next(e)
   }).catch(($, e, next) => (next.called ? undefined : next(e)) as never)
@@ -376,7 +415,7 @@ export const register: Register = (on, options) => {
       if (typeof now === 'number') {
         const before = await read($, lastTokens)
         const name = (await read($, label)) || L.message
-        // La primera lectura es la base (lo cargado antes), no lo que añadió un mensaje.
+        // Sin base (no se pudo tomar al enviar el mensaje), esta lectura es la base, no lo que añadió un mensaje.
         if (before !== null) {
           const added = Math.max(0, now - before)
           const top = [...porHerramienta.entries()].sort((a, b) => b[1] - a[1])[0]
@@ -593,7 +632,7 @@ export const register: Register = (on, options) => {
             const hot = biggest === x && list.length > 1
             return (
               <Box key={`m${i}`} flexDirection="row" alignItems="center" gap={1}>
-                <Box width={terminal ? 18 : 12}>
+                <Box width={terminal ? 24 : 21}>
                   <Text size="footnote" color={hot ? ACCENT : undefined} dimColor={!hot} wrap="truncate">
                     {x.label}
                   </Text>
