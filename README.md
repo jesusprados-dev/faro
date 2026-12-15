@@ -9,9 +9,9 @@
 Faro is a Claude Code mod. While Claude works, a band above the prompt shows the steps of the task at hand with a progress bar, so you can see where it is without scrolling the transcript. A status dot tells you when the context or your usage plan needs attention. **Details** opens what the session is spending:
 
 - **Context:** tokens in use, split by category (system, tools, MCP, skills, memory, messages), and when it will compact.
-- **Plan:** your 5-hour session and weekly usage, with the time each one resets.
-- **Tokens per message:** what each of your last six messages added, with the most expensive one highlighted.
-- **Suggestions:** tips drawn from this session, such as how many messages you have left before the warning, or which message cost far more than the rest.
+- **Plan:** your 5-hour session and weekly usage, with the time each one resets, and what the session would cost at API prices.
+- **Tokens per message:** what each of your last six messages added and **where it went**: the tool that returned the most (`Read 31k`, `Bash 12k`), with a `×3` mark on a message that cost far more than the rest.
+- **What to do now:** at most two short actions, the most urgent first, each with a concrete figure. For example: *when your prompt cache expires* (after that, the next message rereads the whole context without the discount), when your 5-hour session will run out at the current pace, or how many messages are left before the warning.
 
 It draws with Claude Code's own elements and theme colors, so it follows your light or dark theme. It works in the VS Code extension, in Claude Desktop's Code tab and in the terminal.
 
@@ -51,7 +51,8 @@ The warnings are yours to tune: they are not Claude Code's limits. They only sho
 - If Claude starts using tools without opening the list, Faro adds a one-line note to the result that only the model sees, asking it to use the list. It does this at most once per response and never blocks anything. This reminder is what keeps the list showing up, so it is always on.
 - When a response ends, a list left halfway is marked complete. When you send a new message, it is cleared. So the band never hangs on an old task.
 - `/faro` opens and closes the detail, like the **Details** button.
-- Everything else (context, usage, per-message spend) is read locally from the session: it costs no tokens.
+- To tell where a message's tokens went, Faro measures the size of each tool result (characters ÷ 4, an estimate). It only reads them: it never changes what Claude sees, and nothing leaves your machine.
+- Everything else (context, usage, cost, prompt cache) is read locally from the session: it costs no tokens.
 
 ## Cost
 

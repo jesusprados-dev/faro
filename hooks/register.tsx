@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { Register, RenderChildren } from 'claude-code'
 
-import type { Limit, Plan, Snapshot, Turn } from '../types'
+import type { Limit, Plan, Sample, Snapshot, Turn } from '../types'
 
 const TOOL = 'progreso'
 const TOOL_ID = 'mcp__faro__progreso'
@@ -12,6 +12,7 @@ const lastTokens = atom({ plugin: 'faro', key: 'lastTokens' } as const, null)
 const label = atom({ plugin: 'faro', key: 'label' } as const, '')
 const isOpen = atom({ plugin: 'faro', key: 'isOpen' } as const, false)
 const snapshot = atom({ plugin: 'faro', key: 'snapshot' } as const, null)
+const ritmo = atom({ plugin: 'faro', key: 'ritmo' } as const, [])
 
 // Umbrales del aviso de contexto, en tokens. Vienen de las opciones `warnTokens` y `alertTokens`.
 // Solo se ven en la banda: no entran en la conversación.
@@ -30,24 +31,28 @@ const TEXTS = {
     hide: 'Ocultar',
     context: 'CONTEXTO',
     noData: 'sin datos aún',
-    compactAt: (n: string) => `Compacta al llegar a ${n}.`,
+    compactAt: (n: string) => `compacta a ${n}`,
     plan: 'PLAN',
-    session: 'Sesión (5 h)',
+    session: 'Sesión 5 h',
     weekly: 'Semanal',
     perMessage: 'TOKENS POR MENSAJE',
     perMessageEmpty: 'Aparece al terminar tu próximo mensaje.',
-    tips: 'SUGERENCIAS',
+    tips: 'QUÉ HACER AHORA',
     message: 'Mensaje',
     days: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
     resetToday: (t: string) => `se reinicia a las ${t}`,
     resetOn: (day: string, date: number, t: string) => `se reinicia el ${day} ${date}, ${t}`,
     groups: { system: 'Sistema', tools: 'Herramientas', mcp: 'MCP', skills: 'Skills', memory: 'Memoria', messages: 'Mensajes', other: 'Otros' },
-    tipRed: (now: string, lim: string) => `Contexto en ${now}, por encima de ${lim}. Ya es mucho para releer en cada mensaje: cierra con un resumen y sigue en una sesión nueva.`,
-    tipAmber: (now: string, lim: string) => `Contexto en ${now}, por encima de ${lim}. Cada mensaje nuevo vuelve a leerlo todo: mejor cerrar con un resumen y seguir en otra sesión.`,
-    tipRoomy: (now: string, lim: string, avg: string) => `Vas holgado: ${now}, lejos del aviso de ${lim} (unos ${avg} por mensaje).`,
-    tipReach: (avg: string, lim: string, left: number) => `A unos ${avg} por mensaje, llegas al aviso de ${lim} ${left <= 1 ? 'con el próximo mensaje' : `en unos ${left} mensajes`}.`,
-    tipBig: (label: string, added: string, times: number) => `«${label}» sumó ${added}, ${times} veces tu media. Suele ser leer archivos o salidas largas: pedir solo la parte necesaria lo evita.`,
-    tipMcp: (n: string) => `MCP ocupa ${n} antes de empezar. Desactivar los que no uses lo reduce.`,
+    actRed: 'Cierra con un resumen y sigue en una sesión nueva: cada mensaje relee todo el contexto.',
+    actAmber: 'Ve cerrando: al terminar esta tarea, resume y sigue en una sesión nueva.',
+    cacheSoon: (t: string, n: string) => `Si paras más allá de las ${t}, compacta antes: después se releen ${n} sin descuento de caché.`,
+    cacheGone: (n: string) => `La caché ha caducado: el próximo mensaje relee ${n} sin descuento. Si no vas a seguir con esto, mejor una sesión nueva.`,
+    pace: (t: string, reset: string) => `A este ritmo, la sesión de 5 h se acaba a las ${t}, antes de reiniciarse a las ${reset}: deja lo pesado para después.`,
+    tipReach: (left: number, lim: string) => (left <= 1 ? `El próximo mensaje llega al aviso de ${lim}.` : `Quedan unos ${left} mensajes hasta el aviso de ${lim}.`),
+    tipRoomy: (avg: string, lim: string) => `Vas holgado: unos ${avg} por mensaje, lejos del aviso de ${lim}.`,
+    tipBig: (label: string, added: string, tool?: string) => `«${label}» sumó ${added}${tool ? `, sobre todo ${tool}` : ''}: pide solo la parte que necesites.`,
+    tipMcp: (n: string) => `Desactiva los MCP que no uses: ocupan ${n} desde el inicio.`,
+    cost: (usd: number) => `Coste equivalente de la sesión: ${usd.toFixed(2).replace('.', ',')} $`,
     tipEmpty: 'Aparecerán consejos tras un par de mensajes.',
     progress: (done: number, total: number) => `${done} de ${total}`,
     commandDesc: 'Abre o cierra el detalle de Faro (contexto, gasto por mensaje y plan)',
@@ -62,24 +67,28 @@ const TEXTS = {
     hide: 'Hide',
     context: 'CONTEXT',
     noData: 'no data yet',
-    compactAt: (n: string) => `Compacts at ${n}.`,
+    compactAt: (n: string) => `compacts at ${n}`,
     plan: 'PLAN',
-    session: 'Session (5 h)',
+    session: '5 h session',
     weekly: 'Weekly',
     perMessage: 'TOKENS PER MESSAGE',
     perMessageEmpty: 'Shows up when your next message ends.',
-    tips: 'SUGGESTIONS',
+    tips: 'WHAT TO DO NOW',
     message: 'Message',
     days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     resetToday: (t: string) => `resets at ${t}`,
     resetOn: (day: string, date: number, t: string) => `resets ${day} ${date}, ${t}`,
     groups: { system: 'System', tools: 'Tools', mcp: 'MCP', skills: 'Skills', memory: 'Memory', messages: 'Messages', other: 'Other' },
-    tipRed: (now: string, lim: string) => `Context at ${now}, over ${lim}. That is a lot to reread on every message: wrap up with a summary and go on in a new session.`,
-    tipAmber: (now: string, lim: string) => `Context at ${now}, over ${lim}. Every new message rereads all of it: better to wrap up with a summary and go on in another session.`,
-    tipRoomy: (now: string, lim: string, avg: string) => `Plenty of room: ${now}, far from the ${lim} warning (about ${avg} per message).`,
-    tipReach: (avg: string, lim: string, left: number) => `At about ${avg} per message, you reach the ${lim} warning ${left <= 1 ? 'with the next message' : `in about ${left} messages`}.`,
-    tipBig: (label: string, added: string, times: number) => `"${label}" added ${added}, ${times} times your average. That is usually reading files or long outputs: asking only for the part you need avoids it.`,
-    tipMcp: (n: string) => `MCP takes ${n} before you start. Turning off the servers you do not use cuts it.`,
+    actRed: 'Wrap up with a summary and go on in a new session: every message rereads the whole context.',
+    actAmber: 'Start wrapping up: when this task is done, summarize and go on in a new session.',
+    cacheSoon: (t: string, n: string) => `If you stop past ${t}, compact first: after that, ${n} is reread without the cache discount.`,
+    cacheGone: (n: string) => `The cache has expired: the next message rereads ${n} without the discount. If you are not going on with this, a new session is better.`,
+    pace: (t: string, reset: string) => `At this pace, the 5 h session runs out at ${t}, before it resets at ${reset}: leave the heavy work for later.`,
+    tipReach: (left: number, lim: string) => (left <= 1 ? `The next message reaches the ${lim} warning.` : `About ${left} messages left before the ${lim} warning.`),
+    tipRoomy: (avg: string, lim: string) => `Plenty of room: about ${avg} per message, far from the ${lim} warning.`,
+    tipBig: (label: string, added: string, tool?: string) => `"${label}" added ${added}${tool ? `, mostly ${tool}` : ''}: ask only for the part you need.`,
+    tipMcp: (n: string) => `Turn off the MCP servers you do not use: they take ${n} from the start.`,
+    cost: (usd: number) => `Session cost, API equivalent: $${usd.toFixed(2)}`,
     tipEmpty: 'Tips show up after a couple of messages.',
     progress: (done: number, total: number) => `${done} of ${total}`,
     commandDesc: 'Opens or closes the Faro detail (context, spend per message and plan)',
@@ -122,11 +131,14 @@ const SCHEMA = {
 // (`PostToolBatch`), no cada herramienta, porque `progreso` puede ir en el mismo lote detrás de otra.
 // Una vez por respuesta, nunca bloquea y, si algo falla, todo sigue como si el hook no estuviera.
 const ronda = { usado: false, avisado: false }
+// Tokens estimados (caracteres / 4) que devolvió cada herramienta en la respuesta en curso.
+const porHerramienta = new Map<string, number>()
 
 // Mensajes que no escribe la persona: no empiezan una respuesta nueva, así que no borran el plan.
 const NO_PERSONA = new Set(['task-notification', 'peer', 'peer-send-message', 'projects-relay', 'coordinator', 'observer', 'observer-activity', 'auto-continuation', 'plugin'])
 
 function nuevaRonda(): void {
+  porHerramienta.clear()
   ronda.usado = false
   ronda.avisado = false
 }
@@ -179,35 +191,72 @@ function status(s: Snapshot | null): { color: string; text: string } {
   return { color: OK, text: L.allGood }
 }
 
-// Sugerencias: dependen de los datos de esta sesión y cambian con ella.
-function calcularConsejos(snap: Snapshot | null, list: Turn[]): string[] {
-  const tips: string[] = []
+// «Qué hacer ahora»: como mucho dos acciones, ordenadas por urgencia. Cada una empieza por lo que
+// hay que hacer y lleva una cifra concreta. No repiten lo que ya dice la cabecera.
+function calcularConsejos(snap: Snapshot | null, list: Turn[], ritmo: Sample[], nowMs: number): string[] {
+  const tips: { prio: number; text: string }[] = []
   const now = snap?.tokens
   const recent = list.slice(-6).filter(t => t.added > 0)
   const avg = recent.length > 0 ? recent.reduce((a, t) => a + t.added, 0) / recent.length : 0
+
   if (typeof now === 'number') {
-    if (now >= AVISO_ROJO_TOKENS) {
-      tips.push(L.tipRed(k(now), k(AVISO_ROJO_TOKENS)))
-    } else if (now >= AVISO_TOKENS) {
-      tips.push(L.tipAmber(k(now), k(AVISO_TOKENS)))
-    } else if (recent.length >= 2 && avg > 0) {
+    if (now >= AVISO_ROJO_TOKENS) tips.push({ prio: 10, text: L.actRed })
+    else if (now >= AVISO_TOKENS) tips.push({ prio: 7, text: L.actAmber })
+    else if (recent.length >= 2 && avg > 0) {
       const left = Math.ceil((AVISO_TOKENS - now) / avg)
-      tips.push(left > 60
-        ? L.tipRoomy(k(now), k(AVISO_TOKENS), k(avg))
-        : L.tipReach(k(avg), k(AVISO_TOKENS), left))
+      if (left <= 60) tips.push({ prio: 5, text: L.tipReach(left, k(AVISO_TOKENS)) })
+      else tips.push({ prio: 1, text: L.tipRoomy(k(avg), k(AVISO_TOKENS)) })
+    }
+
+    // La caché del prompt: pasada su hora, el siguiente mensaje relee todo el contexto sin descuento.
+    const at = snap?.cacheExpiresAt
+    if (now >= 50000 && typeof at === 'number') {
+      if (at <= nowMs) tips.push({ prio: 9, text: L.cacheGone(k(now)) })
+      else if (now >= 100000) tips.push({ prio: 8, text: L.cacheSoon(hhmm(new Date(at)), k(now)) })
     }
   }
-  const others = list.filter(t => t !== list.reduce<Turn | null>((a, x) => (!a || x.added > a.added ? x : a), null))
-  const avgOthers = others.length > 0 ? others.reduce((a, t) => a + t.added, 0) / others.length : 0
+
+  // El ritmo de la sesión de 5 h: si al paso actual se agota antes de reiniciarse.
+  const five = limitOf(snap, 'five_hour')
+  const muestras = ritmo.filter(s => s.resetsAt === five?.resetsAt)
+  const first = muestras[0]
+  const last = muestras[muestras.length - 1]
+  if (five?.resetsAt && first && last && last.t - first.t >= 10 * 60000 && last.pct > first.pct) {
+    const porMs = (last.pct - first.pct) / (last.t - first.t)
+    const fin = last.t + (100 - last.pct) / porMs
+    const reinicio = new Date(five.resetsAt).getTime()
+    if (fin < reinicio) tips.push({ prio: 8, text: L.pace(hhmm(new Date(fin)), hhmm(new Date(reinicio))) })
+  }
+
+  // El mensaje que costó mucho más que los demás (también va marcado con ×N en su fila).
   const big = list.reduce<Turn | null>((a, x) => (!a || x.added > a.added ? x : a), null)
+  const others = list.filter(t => t !== big)
+  const avgOthers = others.length > 0 ? others.reduce((a, t) => a + t.added, 0) / others.length : 0
   if (big && list.length >= 3 && big.added >= 15000 && avgOthers > 0 && big.added >= 3 * avgOthers) {
-    tips.push(L.tipBig(big.label, k(big.added), Math.round(big.added / avgOthers)))
+    tips.push({ prio: 6, text: L.tipBig(big.label, k(big.added), big.top?.tool) })
   }
-  if ((snap?.mcpTokens ?? 0) > 15000) {
-    tips.push(L.tipMcp(k(snap?.mcpTokens ?? 0)))
-  }
-  if (tips.length === 0) tips.push(L.tipEmpty)
-  return tips
+
+  if ((snap?.mcpTokens ?? 0) > 15000) tips.push({ prio: 4, text: L.tipMcp(k(snap?.mcpTokens ?? 0)) })
+
+  const out = tips.sort((a, b) => b.prio - a.prio).slice(0, 2).map(t => t.text)
+  return out.length > 0 ? out : [L.tipEmpty]
+}
+
+function hhmm(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// Cuántas veces la media de los demás mensajes sumó este; 0 si no destaca.
+function veces(x: Turn, list: Turn[]): number {
+  const others = list.filter(t => t !== x)
+  const avg = others.length > 0 ? others.reduce((a, t) => a + t.added, 0) / others.length : 0
+  return list.length >= 3 && x.added >= 15000 && avg > 0 && x.added >= 3 * avg ? Math.round(x.added / avg) : 0
+}
+
+// Nombre corto de una herramienta: `mcp__servidor__accion` → `servidor`.
+function nombreCorto(tool: string): string {
+  const m = /^mcp__([^_]+(?:_[^_]+)*?)__/.exec(tool)
+  return m?.[1] ?? tool
 }
 
 function resetText(iso?: string): string {
@@ -263,6 +312,19 @@ export const register: Register = (on, options) => {
     return { ...r, additionalContext: [...(r.additionalContext ?? []), aviso(await read($, plan))] }
   }).catch(($, e, next) => next(e))
 
+  // Mide lo que devuelve cada herramienta: es lo que luego explica en qué se fue el contexto de un mensaje.
+  // Solo lee el resultado; no lo cambia. Las de un subagente no entran en el contexto principal.
+  on('tool.call', async ($, e, next) => {
+    const r = await next(e)
+    try {
+      if (!(e as { agentId?: string }).agentId && e.tool !== TOOL_ID && typeof r.text === 'string' && r.text.length > 0) {
+        const name = nombreCorto(e.tool)
+        porHerramienta.set(name, (porHerramienta.get(name) ?? 0) + Math.round(r.text.length / 4))
+      }
+    } catch {}
+    return r
+  }).catch(($, e, next) => (next.called ? undefined : next(e)) as never)
+
   on('prompt.submit', async ($, e, next) => {
     const kind = (e.origin as { kind?: string } | undefined)?.kind ?? ''
     if (!e.isMeta && !e.command && !e.turnId && !NO_PERSONA.has(kind) && e.text.trim()) {
@@ -305,6 +367,9 @@ export const register: Register = (on, options) => {
         categories: cats,
         mcpTokens: mcp,
         limits: u.rateLimits.map(l => ({ kind: l.kind, percent: l.percentUsed, resetsAt: l.resetsAt })),
+        cost: u.cost?.usd,
+        cacheWarm: u.promptCache?.isWarm,
+        cacheExpiresAt: u.promptCache?.expiresAt,
       }
       await update($, snapshot, () => snap)
       const now = u.context.tokens
@@ -314,9 +379,16 @@ export const register: Register = (on, options) => {
         // La primera lectura es la base (lo cargado antes), no lo que añadió un mensaje.
         if (before !== null) {
           const added = Math.max(0, now - before)
-          await update($, turns, list => [...list, { label: name, added } as Turn].slice(-12))
+          const top = [...porHerramienta.entries()].sort((a, b) => b[1] - a[1])[0]
+          const turn: Turn = top && top[1] >= 1000 ? { label: name, added, top: { tool: top[0], tokens: top[1] } } : { label: name, added }
+          await update($, turns, list => [...list, turn].slice(-12))
         }
         await update($, lastTokens, () => now)
+      }
+      const five = snap.limits.find(l => l.kind === 'five_hour')
+      if (five) {
+        const t = await $.clock.now()
+        await update($, ritmo, list => [...list.filter(x => x.resetsAt === five.resetsAt), { t, pct: five.percent, resetsAt: five.resetsAt }].slice(-40))
       }
     } catch {
       // Sin datos de uso: la banda sigue con lo último que tenía.
@@ -326,31 +398,29 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey) return next(e)
-    const { Box, Text, Button, Progress } = $.ui.resolve(e)
+    const { Box, Text, Button } = $.ui.resolve(e)
     const terminal = e.surface === 'terminal'
     const p = await read($, plan)
     const snap = await read($, snapshot)
     const open = await read($, isOpen)
     const list = await read($, turns)
+    const muestras = await read($, ritmo)
     const st = status(snap)
 
-    // Medidor de un nivel (contexto, límites, gasto por mensaje): en la terminal, con caracteres;
-    // en VS Code y Desktop, con cajas que ocupan el ancho que tengan.
-    const meter = (parts: { value: number; color: string }[], total: number, key: string) => {
+    // Barra fina de un nivel: en la terminal, con caracteres; en VS Code y Desktop, con cajas que
+    // ocupan el ancho que tengan. El motor solo acepta porcentajes enteros («12.5%» se rechaza y la
+    // banda entera desaparece).
+    const meter = (parts: { value: number; color: string }[], total: number, key: string, cells = 24) => {
       const sum = parts.reduce((a, s) => a + s.value, 0)
       if (terminal) {
-        const cells = 24
         const full = Math.round((Math.min(sum, total) / Math.max(1, total)) * cells)
         return (
           <Text key={key}>
-            {parts.map((s, i) => {
-              const n = Math.round((s.value / Math.max(1, total)) * cells)
-              return (
-                <Text key={`${key}${i}`} color={s.color}>
-                  {'━'.repeat(Math.max(0, n))}
-                </Text>
-              )
-            })}
+            {parts.map((s, i) => (
+              <Text key={`${key}${i}`} color={s.color}>
+                {'━'.repeat(Math.max(0, Math.round((s.value / Math.max(1, total)) * cells)))}
+              </Text>
+            ))}
             <Text dimColor>{'─'.repeat(Math.max(0, cells - full))}</Text>
           </Text>
         )
@@ -360,7 +430,6 @@ export const register: Register = (on, options) => {
           {parts
             .filter(s => s.value > 0)
             .map((s, i) => (
-              // El motor solo acepta porcentajes enteros («12.5%» se rechaza y la banda entera desaparece).
               <Box key={`${key}${i}`} width={`${Math.max(1, Math.min(100, Math.round((s.value / Math.max(1, total)) * 100)))}%`} height={0.25} backgroundColor={s.color} />
             ))}
         </Box>
@@ -373,10 +442,34 @@ export const register: Register = (on, options) => {
       </Text>
     )
 
-    // --- Cabecera: tarea y estado ---
+    // Dos bloques lado a lado donde hay sitio. Al 48 % cada uno: con 50 % más el hueco no caben
+    // y el segundo salta debajo. En VS Code y Desktop `bodyColumns` no mide píxeles: allí, siempre dos.
+    const wide = !terminal || e.props.bodyColumns >= 100
+    const fila = (a: RenderChildren, b: RenderChildren, key: string) =>
+      wide ? (
+        <Box key={key} flexDirection="row" justifyContent="space-between">
+          <Box flexDirection="column" width="48%">
+            {a}
+          </Box>
+          <Box flexDirection="column" width="48%">
+            {b}
+          </Box>
+        </Box>
+      ) : (
+        <Box key={key} flexDirection="column" gap={1}>
+          {a}
+          {b}
+        </Box>
+      )
+
+    // --- Cabecera: tarea, estado y botón ---
     const header = (
       <Box flexDirection="row" alignItems="center" gap={1}>
-        {p ? <Text weight="medium" wrap="truncate">{p.title || L.tasks}</Text> : null}
+        {p ? (
+          <Text weight="medium" wrap="truncate">
+            {p.title || L.tasks}
+          </Text>
+        ) : null}
         {p ? (
           <Text dimColor tabular>
             {p.done} / {p.items.length}
@@ -384,35 +477,39 @@ export const register: Register = (on, options) => {
         ) : null}
         <Box flexGrow={1} />
         <Text color={st.color}>●</Text>
-        <Text dimColor wrap="truncate">{st.text}</Text>
+        <Text dimColor wrap="truncate">
+          {st.text}
+        </Text>
         <Button key="detalle" variant="secondary" dimColor label={open ? L.hide : L.detail} onPress={() => update($, isOpen, v => !v)} />
       </Box>
     )
 
-    // --- Lista de tareas. Con el detalle abierto, solo el paso en curso, para que todo quepa sin scroll ---
+    // --- Barra y lista de tareas. Con el detalle abierto, solo la barra: el título ya dice por dónde va ---
     let tasks = null
     if (p) {
-      const rows = p.items
-        .map((name, i) => ({ name, i, s: i < p.done ? 'done' : i === p.done ? 'now' : 'todo' }))
-        .filter(r => !open || r.s === 'now')
       tasks = (
         <Box flexDirection="column" gap={0}>
-          <Progress label={p.title || L.tasks} value={p.done} max={Math.max(1, p.items.length)} valueText={L.progress(p.done, p.items.length)} color={ACCENT} />
-          {rows.map(r => (
-            <Box key={`t${r.i}`} flexDirection="row" gap={1}>
-              <Text color={r.s === 'now' ? ACCENT : undefined} dimColor={r.s !== 'now'}>
-                {r.s === 'done' ? '✓' : r.s === 'now' ? (e.props.isWorking ? '●' : '○') : '○'}
-              </Text>
-              <Text dimColor={r.s !== 'now'} wrap="truncate">
-                {r.name}
-              </Text>
-            </Box>
-          ))}
+          <Box flexDirection="row">{meter([{ value: p.done, color: ACCENT }], Math.max(1, p.items.length), 'tarea', 40)}</Box>
+          {open
+            ? null
+            : p.items.map((name, i) => {
+                const s = i < p.done ? 'done' : i === p.done ? 'now' : 'todo'
+                return (
+                  <Box key={`t${i}`} flexDirection="row" gap={1}>
+                    <Text color={s === 'now' ? ACCENT : undefined} dimColor={s !== 'now'}>
+                      {s === 'done' ? '✓' : s === 'now' && e.props.isWorking ? '●' : '○'}
+                    </Text>
+                    <Text dimColor={s !== 'now'} wrap="truncate">
+                      {name}
+                    </Text>
+                  </Box>
+                )
+              })}
         </Box>
       )
     }
 
-    // --- Detalle ---
+    // --- Detalle: [Contexto | Plan] y [Tokens por mensaje | Sugerencias] ---
     let detail = null
     if (open) {
       const groups = grouped(snap?.categories ?? [])
@@ -420,15 +517,16 @@ export const register: Register = (on, options) => {
       const shown = list.slice(-6)
       const maxTurn = Math.max(1, ...shown.map(x => x.added))
       const biggest = list.reduce<Turn | null>((a, x) => (!a || x.added > a.added ? x : a), null)
-      const tips = calcularConsejos(snap, list)
+      const tips = calcularConsejos(snap, list, muestras, Date.now())
 
       const contexto = (
         <Box flexDirection="column" gap={0}>
           <Box flexDirection="row" gap={1}>
             {H(L.context)}
             <Box flexGrow={1} />
-            <Text size="footnote" dimColor tabular>
+            <Text size="footnote" dimColor tabular wrap="truncate">
               {snap?.tokens ? `${k(snap.tokens)} / ${k(snap.window)} · ${snap.percent ?? 0}%` : L.noData}
+              {snap?.compactAt ? ` · ${L.compactAt(k(snap.compactAt))}` : ''}
             </Text>
           </Box>
           {usedTotal > 0 ? (
@@ -447,11 +545,6 @@ export const register: Register = (on, options) => {
               </Text>
             ))}
           </Box>
-          {snap?.compactAt ? (
-            <Text size="footnote" dimColor>
-              {L.compactAt(k(snap.compactAt))}
-            </Text>
-          ) : null}
         </Box>
       )
 
@@ -466,12 +559,12 @@ export const register: Register = (on, options) => {
             const hot = pct >= 80
             return (
               <Box key={`l${i}`} flexDirection="row" alignItems="center" gap={1}>
-                <Box width={terminal ? 13 : 9}>
+                <Box width={terminal ? 12 : 10}>
                   <Text size="footnote" color={hot ? ACCENT : undefined} dimColor={!hot} wrap="truncate">
                     {name}
                   </Text>
                 </Box>
-                {meter([{ value: pct, color: hot ? ACCENT : OK }], 100, `lim${i}`)}
+                {meter([{ value: pct, color: hot ? ACCENT : OK }], 100, `lim${i}`, 12)}
                 <Text size="footnote" color={hot ? ACCENT : undefined} dimColor={!hot} tabular>
                   {lim ? `${Math.round(pct)}%` : '—'}
                   {lim?.resetsAt ? ` · ${resetText(lim.resetsAt)}` : ''}
@@ -479,9 +572,15 @@ export const register: Register = (on, options) => {
               </Box>
             )
           })}
+          {typeof snap?.cost === 'number' ? (
+            <Text size="footnote" dimColor>
+              {L.cost(snap.cost)}
+            </Text>
+          ) : null}
         </Box>
       )
 
+      // Gasto por mensaje: una fila por mensaje, el último abajo, el más caro en naranja.
       const mensajes = (
         <Box flexDirection="column" gap={0}>
           {H(L.perMessage)}
@@ -494,15 +593,23 @@ export const register: Register = (on, options) => {
             const hot = biggest === x && list.length > 1
             return (
               <Box key={`m${i}`} flexDirection="row" alignItems="center" gap={1}>
-                <Box width={terminal ? 18 : 11}>
+                <Box width={terminal ? 18 : 12}>
                   <Text size="footnote" color={hot ? ACCENT : undefined} dimColor={!hot} wrap="truncate">
                     {x.label}
                   </Text>
                 </Box>
-                {meter([{ value: x.added, color: hot ? ACCENT : OK }], maxTurn, `m${i}`)}
-                <Text size="footnote" color={hot ? ACCENT : undefined} dimColor={!hot} tabular>
-                  {k(x.added)}
-                </Text>
+                {meter([{ value: x.added, color: hot ? ACCENT : OK }], maxTurn, `m${i}`, 12)}
+                <Box width={terminal ? 7 : 5} alignItems="flex-end">
+                  <Text size="footnote" color={hot ? ACCENT : undefined} dimColor={!hot} tabular>
+                    {k(x.added)}
+                  </Text>
+                </Box>
+                <Box width={terminal ? 16 : 11}>
+                  <Text size="caption" dimColor wrap="truncate">
+                    {veces(x, list) > 0 ? <Text color={ACCENT}>×{veces(x, list)} </Text> : null}
+                    {x.top ? `${x.top.tool} ${k(x.top.tokens)}` : ''}
+                  </Text>
+                </Box>
               </Box>
             )
           })}
@@ -520,26 +627,10 @@ export const register: Register = (on, options) => {
         </Box>
       )
 
-      // Dos columnas donde hay sitio. En VS Code y Desktop `bodyColumns` no mide píxeles, así que allí
-      // siempre son dos; en la terminal, solo si caben.
-      const wide = !terminal || e.props.bodyColumns >= 100
-      detail = wide ? (
-        <Box flexDirection="row" gap={3}>
-          <Box flexDirection="column" gap={1} width="50%">
-            {contexto}
-            {planBox}
-          </Box>
-          <Box flexDirection="column" gap={1} width="50%">
-            {mensajes}
-            {sugerencias}
-          </Box>
-        </Box>
-      ) : (
+      detail = (
         <Box flexDirection="column" gap={1}>
-          {contexto}
-          {planBox}
-          {mensajes}
-          {sugerencias}
+          {fila(contexto, planBox, 'f1')}
+          {fila(mensajes, sugerencias, 'f2')}
         </Box>
       )
     }

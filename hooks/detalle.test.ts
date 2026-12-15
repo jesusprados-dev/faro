@@ -25,9 +25,9 @@ for (const surface of ['vscode', 'desktop', 'terminal'] as const) {
     const out = JSON.stringify(
       await $.ui.render({ component: 'AbovePrompt', surface, props: { bodyColumns: 120, hasSurvey: false, isWorking: true } } as never),
     )
-    for (const s of ['Tarea', 'Todo bien', 'Ocultar', 'CONTEXTO', 'PLAN', 'TOKENS POR MENSAJE', 'SUGERENCIAS']) expect(out).toContain(s)
-    // Con el detalle abierto, de la lista solo queda el paso en curso.
-    expect(out).toContain('Dos')
+    for (const s of ['Tarea', 'Todo bien', 'Ocultar', 'CONTEXTO', 'PLAN', 'TOKENS POR MENSAJE', 'QUÉ HACER AHORA']) expect(out).toContain(s)
+    // Con el detalle abierto, la lista de pasos se oculta para que todo quepa sin scroll.
+    expect(out).not.toContain('Dos')
     expect(out).not.toContain('Tres')
   })
 

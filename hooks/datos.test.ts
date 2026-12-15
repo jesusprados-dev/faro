@@ -6,13 +6,15 @@ import type { On } from 'claude-code'
 // (así se escapó «12.34%», 15/12/2026: el motor solo acepta porcentajes enteros).
 
 let tokens = 120000
+let lectura = 400
 
 function motor(on: On) {
   on('command.register', () => ({ value: { command: 'faro' } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__faro__${e.name}` } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
-  on('tool.call', () => ({ result: 'hecho' }))
+  // Un Read que devuelve ~30k tokens (120.000 caracteres) en el mensaje caro.
+  on('tool.call', () => ({ result: 'hecho', text: 'x'.repeat(lectura) }) as never)
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('session.usage', () => ({
     value: {
@@ -30,6 +32,8 @@ function motor(on: On) {
           ],
         },
       },
+      cost: { usd: 1.234 },
+      promptCache: { isWarm: false, ttl: '1h', expiresAt: Date.now() - 60000 },
       rateLimits: [
         { kind: 'five_hour', percentUsed: 34.37, resetsAt: new Date(Date.now() + 3600000).toISOString() },
         { kind: 'seven_day', percentUsed: 39.81, resetsAt: new Date(Date.now() + 86400000 * 2).toISOString() },
@@ -44,6 +48,7 @@ const PERSONA = { wait: false, origin: { kind: 'composer' } } as const
 for (const surface of ['vscode', 'desktop', 'terminal'] as const) {
   test(`${surface}: el detalle con datos se dibuja`, async ($, on) => {
     tokens = 120000
+    lectura = 400
     motor(on)
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     await $.prompt.submit({ text: 'primer mensaje', ...PERSONA })
@@ -51,14 +56,21 @@ for (const surface of ['vscode', 'desktop', 'terminal'] as const) {
     tokens = 133333
     await $.prompt.submit({ text: 'segundo mensaje', ...PERSONA })
     await $.turn.complete(FIN)
+    tokens = 141000
+    await $.prompt.submit({ text: 'tercero', ...PERSONA })
+    await $.turn.complete(FIN)
     tokens = 401234
-    await $.prompt.submit({ text: 'tercero, el caro', ...PERSONA })
+    await $.prompt.submit({ text: 'cuarto, el caro', ...PERSONA })
+    lectura = 120000
+    await $.tool.call({ tool: 'Read', file_path: '/x' } as never)
     await $.turn.complete(FIN)
     await $.command.run({ command: 'faro' } as never)
 
     const out = JSON.stringify(
       await $.ui.render({ component: 'AbovePrompt', surface, props: { bodyColumns: 120, hasSurvey: false, isWorking: false } } as never),
     )
-    for (const s of ['401.2k', 'Sistema', 'Mensajes', '34%', '40%', 'segundo mensaje', 'pasó de 350k']) expect(out).toContain(s)
+    for (const s of ['401.2k', 'Sistema', 'Mensajes', '34%', '40%', 'segundo mensaje', 'pasó de 350k', 'Read 30k', '×', 'Coste equivalente de la sesión: 1,23 $', 'La caché ha caducado']) expect(out).toContain(s)
+    // Como mucho dos acciones, y ninguna repite la cabecera.
+    expect(out).not.toContain('por encima de 350k')
   })
 }

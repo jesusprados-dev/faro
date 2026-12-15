@@ -9,9 +9,9 @@
 Faro es un mod de Claude Code. Mientras Claude trabaja, una banda sobre el prompt muestra los pasos de la tarea en curso con su barra de progreso, para que veas por dónde va sin buscar en la conversación. Un punto de estado avisa cuando el contexto o el uso de tu plan piden atención. **Detalle** abre lo que está gastando la sesión:
 
 - **Contexto:** los tokens en uso, por categorías (sistema, herramientas, MCP, skills, memoria, mensajes), y cuándo compactará.
-- **Plan:** el uso de la sesión de 5 horas y el semanal, con la hora a la que se reinicia cada uno.
-- **Tokens por mensaje:** lo que sumó cada uno de tus últimos seis mensajes, con el más caro resaltado.
-- **Sugerencias:** consejos sacados de esta sesión, como cuántos mensajes te quedan hasta el aviso o qué mensaje costó mucho más que los demás.
+- **Plan:** el uso de la sesión de 5 horas y el semanal, con la hora a la que se reinicia cada uno, y lo que costaría la sesión a precios de la API.
+- **Tokens por mensaje:** lo que sumó cada uno de tus últimos seis mensajes y **en qué se fue**: la herramienta que más devolvió (`Read 31k`, `Bash 12k`), con una marca `×3` en el mensaje que costó mucho más que los demás.
+- **Qué hacer ahora:** como mucho dos acciones cortas, la más urgente primero, cada una con una cifra concreta. Por ejemplo: *cuándo caduca la caché del prompt* (después, el siguiente mensaje relee todo el contexto sin descuento), a qué hora se acabará la sesión de 5 horas al ritmo actual o cuántos mensajes quedan hasta el aviso.
 
 Dibuja con las piezas y los colores del tema del propio Claude Code, así que sigue tu tema claro u oscuro. Funciona en la extensión de VS Code, en la pestaña Code de Claude Desktop y en la terminal.
 
@@ -51,7 +51,8 @@ Los avisos los ajustas tú: no son límites de Claude Code. Solo se ven en la ba
 - Si Claude empieza a usar herramientas sin abrir la lista, Faro añade al resultado una nota de una línea que solo ve el modelo, pidiéndole que la use. Lo hace como mucho una vez por respuesta y nunca bloquea nada. Este recordatorio es lo que hace que la lista salga siempre, así que no se puede apagar.
 - Al terminar una respuesta, una lista a medias se da por completa. Al enviar un mensaje nuevo, se borra. Así la banda nunca se queda colgada en una tarea vieja.
 - `/faro` abre y cierra el detalle, igual que el botón **Detalle**.
-- Todo lo demás (contexto, uso, gasto por mensaje) se lee en local de la sesión: no cuesta tokens.
+- Para saber en qué se fueron los tokens de un mensaje, Faro mide el tamaño del resultado de cada herramienta (caracteres ÷ 4, una estimación). Solo lo lee: nunca cambia lo que ve Claude y nada sale de tu equipo.
+- Todo lo demás (contexto, uso, coste, caché del prompt) se lee en local de la sesión: no cuesta tokens.
 
 ## Coste
 

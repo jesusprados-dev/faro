@@ -1,6 +1,6 @@
 {
   "name": "faro",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Banda sobre el prompt con la lista de tareas de cada respuesta y su barra de progreso, y un detalle con el contexto, el gasto por mensaje y el uso del plan.",
   "author": {
     "name": "jesusprados-dev",
