@@ -50,7 +50,7 @@ Los avisos los ajustas tú: no son límites de Claude Code. Solo se ven en la ba
 
 ## Cómo funciona
 
-![La banda mientras Claude trabaja: la tarea, su barra de progreso y sus pasos](docs/band.png)
+![La banda: la tarea con su barra de progreso y sus pasos, y el punto ámbar que avisa de que el contexto pasó de 350k](docs/band.png)
 
 - Faro registra una herramienta, `progreso`. Claude la llama para abrir la lista de tareas (`plan`, `titulo`) y para marcar los pasos hechos (`hechas`).
 - Si Claude empieza a usar herramientas sin abrir la lista, Faro añade al resultado una nota de una línea que solo ve el modelo, pidiéndole que la use. Lo hace como mucho una vez por respuesta y nunca bloquea nada. Este recordatorio es lo que hace que la lista salga siempre, así que no se puede apagar.

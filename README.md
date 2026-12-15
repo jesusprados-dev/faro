@@ -50,7 +50,7 @@ The warnings are yours to tune: they are not Claude Code's limits. They only sho
 
 ## How it works
 
-![The band while Claude works: the task, its progress bar and its steps](docs/band.png)
+![The band: the task with its progress bar and its steps, and the amber dot warning that the context passed 350k](docs/band.png)
 
 - Faro registers one tool, `progreso`. Claude calls it to open the task list (`plan`, `titulo`) and to mark steps as done (`hechas`).
 - If Claude starts using tools without opening the list, Faro adds a one-line note to the result that only the model sees, asking it to use the list. It does this at most once per response and never blocks anything. This reminder is what keeps the list showing up, so it is always on.
