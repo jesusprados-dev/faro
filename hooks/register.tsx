@@ -575,7 +575,9 @@ export const register: Register = (on, options) => {
     if (open) {
       const groups = grouped(snap?.categories ?? [])
       const usedTotal = groups.reduce((a, c) => a + c.tokens, 0)
-      const shown = list.slice(-6)
+      // Los cinco últimos: con seis, la tarjeta hacía scroll en VS Code. La media de las sugerencias
+      // y la marca ×N siguen usando todos los que hay.
+      const shown = list.slice(-5)
       const maxTurn = Math.max(1, ...shown.map(x => x.added))
       const biggest = list.reduce<Turn | null>((a, x) => (!a || x.added > a.added ? x : a), null)
       const tips = calcularConsejos(snap, list, muestras, Date.now())

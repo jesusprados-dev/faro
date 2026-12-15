@@ -12,7 +12,7 @@ Faro is a Claude Code mod. While Claude works, a band above the prompt shows the
 
 - **Context:** tokens in use, split by category (system, tools, MCP, skills, memory, messages), and when it will compact.
 - **Plan:** your 5-hour session and weekly usage, with the time each one resets, and what the session would cost at API prices.
-- **Tokens per message:** what each of your last six messages added and **where it went**: the tool that returned the most (`Read 31k`, `Bash 12k`), with a `×3` mark on a message that cost far more than the rest.
+- **Tokens per message:** what each of your last five messages added and **where it went**: the tool that returned the most (`Read 31k`, `Bash 12k`), with a `×3` mark on a message that cost far more than the rest.
 - **What to do now:** at most two short actions, the most urgent first, each with a concrete figure. For example: *when your prompt cache expires* (after that, the next message rereads the whole context without the discount), when your 5-hour session will run out at the current pace, or how many messages are left before the warning.
 
 It draws with Claude Code's own elements and theme colors, so it follows your light or dark theme. It works in the VS Code extension, in the Code tab of Claude Desktop on Windows and macOS, and in the terminal.
